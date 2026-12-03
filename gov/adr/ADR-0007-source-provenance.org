@@ -1,0 +1,54 @@
+#+title: ADR-0007 Source provenance: build from code, explicit exceptions
+:PROPERTIES:
+:STATUS:        Proposed
+:DATE:          2026-12-03
+:SUPERSEDES:
+:SUPERSEDED_BY:
+:REQUIREMENTS:  NFR-SEC.P02
+:COMMITS:
+:END:
+
+* Context
+NFR-SEC.P02 requires every dependency locked to a hash. It does not say whether a package must be built from source or may repackage a binary. Several packages are closed-source vendor binaries (claude-code, claude-desktop, antigravity-cli, antigravity-hub). Hermes builds its Python dependencies from wheels: upstream =nix/python.nix= uses uv2nix with =sourcePreference = "wheel"= and exposes no parameter to change it. The voice module adds sentencepiece 0.2.2 as a vendored wheel (its source build fetches abseil from the network; nixpkgs has 0.2.1) and fetches model weights (piper, faster-whisper) from Hugging Face. Nixpkgs marks each package with =meta.sourceProvenance=, which makes the origin of each package machine-readable.
+
+* Decision
+Every package the flake exports declares =meta.sourceProvenance=. The policy is to build from source. A package whose provenance is not exactly =fromSource= must appear in the allowlist in =checks/provenance.nix= with a reason. The check =checks.<system>.provenance= fails on a missing declaration, on a non-source package that is not in the allowlist, and on an allowlist entry that no longer matches a non-source package.
+
+Counted as source:
+- git or GitHub checkouts pinned by rev and hash;
+- PyPI sdists;
+- crates.io crates fetched by nixpkgs =fetchCargoVendor= from =Cargo.lock=;
+- npm, pnpm and bun registry tarballs pinned by the lockfile and a fixed-output hash (the nixpkgs convention). Native binaries shipped inside npm tarballs (esbuild, swc and similar) are accepted under this convention and are out of scope.
+
+Model weights (piper, faster-whisper) are data pinned by hash, not code, and are outside this policy.
+
+Exceptions, each listed in the allowlist with its reason:
+- claude-code, claude-desktop, antigravity-cli, antigravity-hub: closed source, vendor binaries, no source available;
+- Hermes outputs: upstream builds its Python dependencies from wheels (see Context);
+- goose-cli and goose-desktop: goose statically links the prebuilt =librusty_v8= archive;
+- claude-desktop-fhs: FHS wrapper around the closed-source claude-desktop;
+- rafa-voice: ships the model weights, marked =binaryNativeCode= because nixpkgs has no source type for data;
+- the sentencepiece wheel vendored in =voice.nix=, part of the Hermes outputs, for as long as nixpkgs has no 0.2.2 source build.
+
+* Change
+#+begin_src nix
+# checks/provenance.nix (pure); allowlist entries carry a reason
+{ allowed = {
+    claude-code = "closed source, vendor binary";
+    # ...
+  };
+  # fails when: meta.sourceProvenance missing; provenance /= fromSource and not allowed;
+  #             allowed entry whose provenance is fromSource or whose package is absent
+}
+#+end_src
+
+* Alternatives
+- Build Hermes Python dependencies from sdists: pin hermes-agent to a fork with uv2nix =sourcePreference = "sdist"= and map native packages (torch, onnxruntime, pydantic-core, cryptography) to nixpkgs builds. Rejected: a fork to maintain on every Hermes bump, and hundreds of sdist build overrides.
+- Replace native binaries inside npm tarballs (esbuild, swc, rollup native, sharp) with nixpkgs builds. Rejected: a patch per package, repeated on every bump, for little gain over lockfile-pinned, hash-checked tarballs.
+- No gate, provenance documented only. Rejected: nothing stops a new package from adding a prebuilt artifact unnoticed.
+
+* Consequences
+- New packages must set =meta.sourceProvenance=. Without it the check fails.
+- Adding an exception is a reviewed edit to the allowlist in =checks/provenance.nix=, with a reason.
+- Removing an exception (for example when nixpkgs reaches sentencepiece 0.2.2) is also an allowlist edit; the stale-entry rule forces it.
+- Exceptions to the build-from-source policy are visible in one file, so the set of non-source packages can be reviewed at each version bump.

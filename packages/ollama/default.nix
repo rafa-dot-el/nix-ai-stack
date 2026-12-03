@@ -11,7 +11,9 @@ let
     postBuild = ''
       wrapProgram $out/bin/ollama ${hardening.toWrapperArgsString hardening.env.ollama}
     '';
-    inherit (ollama) version meta;
+    inherit (ollama) version;
+    # nixpkgs builds ollama (and its llama.cpp backends) from source.
+    meta = ollama.meta // { sourceProvenance = with lib.sourceTypes; [ fromSource ]; };
     passthru = (ollama.passthru or { }) // {
       unwrapped = ollama;
       hardeningEnv = hardening.env.ollama;

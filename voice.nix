@@ -1,104 +1,60 @@
-# voice.nix — local TTS/STT: Piper (TTS), faster-whisper (STT), sherpa (wake word).
+# voice.nix — local voice for hermesFull.
 #
-# Piper and sherpa are built against pkgsHermesRev (upstream's own pinned
-# nixpkgs revision), not the top-level nixpkgs — ABI mismatch otherwise, since
-# hermes-agent's sealed Python venv is built against that same revision.
-#
-# sherpa-onnx-core/sherpa-onnx/sentencepiece stay as pinned prebuilt wheels:
-# they're native onnxruntime-linked .so's, and hermes's lazy-install check
-# requires these exact versions — a from-source C++/cmake rebuild would be a
-# much larger, version-fragile undertaking for no real supply-chain benefit
-# over the from-source treatment given to the pure-Python packages in
-# browser.nix.
+#   - Piper (TTS), faster-whisper (STT): Hermes's uv2nix venv, through the "piper" and
+#     "voice" dependency groups (default.nix extraDependencyGroups).
+#   - Wake word: sherpa-onnx and pypinyin come from nixpkgs' python314 set, which carries
+#     the exact versions Hermes's "wake-sherpa" group pins (1.13.8, 0.55.0). The group
+#     itself is not used: upstream's uv2nix set cannot build sherpa-onnx on Linux, because
+#     its _sherpa_onnx.so needs libonnxruntime.so, which only sherpa-onnx-core ships, and
+#     that set does not put sherpa-onnx-core on the autoPatchelf search path.
+#   - sentencepiece: nixpkgs ships 0.2.1, not the 0.2.2 pin. The 0.2.2 sdist cannot be built
+#     offline (its bundled C++ fetches abseil), so the cp314 wheels Hermes's uv.lock pins are
+#     used, one per Linux architecture.
+#   - Model assets (Piper voice, faster-whisper model): packages/voice/assets.nix, shared
+#     with rafa-voice.
 { pkgsHermesRev, fetchurl, runCommand }:
 
 let
-  # piper-tts built against upstream's nixpkgs revision (pkgsHermesRev) with
-  # python3.12 to match the sealed venv. ABI mismatch if built against our nixpkgs-25.11.
-  piperTtsApp =
-    (pkgsHermesRev.callPackage
-      "${pkgsHermesRev.path}/pkgs/by-name/pi/piper-tts/package.nix"
-      {
-        python3Packages = pkgsHermesRev.python312.pkgs;
-        # Inference only: training pulls in torch/lightning/tensorboard for a
-        # feature this package never uses.
-        withTrain = false;
-        withHTTP = false;
-        withAlignment = false;
-      }).overridePythonAttrs
-      (old: {
-        # Drop onnxruntime (already in hermes's venv). All three attrs needed:
-        # dependencies drives propagatedBuildInputs, pythonRemoveDeps patches dist-info,
-        # dontCheckRuntimeDeps prevents re-flagging the removed requirement.
-        dependencies = builtins.filter (p: (p.pname or p.name or "") != "onnxruntime") old.dependencies;
-        pythonRemoveDeps = [ "onnxruntime" ];
-        dontCheckRuntimeDeps = true;
-      });
+  py = pkgsHermesRev.python314.pkgs;
 
-  # toPythonModule bridges piper-tts (a buildPythonApplication) to extraPythonPackages.
-  piperTts = pkgsHermesRev.python312.pkgs.toPythonModule piperTtsApp;
+  # numpy is the venv's (voice group), not nixpkgs' copy: an extraPythonPackages closure
+  # with a second numpy fails upstream's collision check. dependencies drives
+  # propagatedBuildInputs; dontCheckRuntimeDeps keeps the dist-info requirement unpatched.
+  sherpa-onnx = py.sherpa-onnx.overridePythonAttrs (old: {
+    dependencies = builtins.filter (p: (p.pname or p.name or "") != "numpy") (old.dependencies or [ ]);
+    dontCheckRuntimeDeps = true;
+  });
 
-  # Wake word: sherpa (not openwakeword, which has no py3.12 wheel).
-  # Exact pinned versions (sherpa-onnx 1.13.4, sentencepiece 0.2.2) required by
-  # hermes's lazy-install check; nixpkgs has mismatched versions. Vendor wheels.
-  sherpaOnnxCore = pkgsHermesRev.python312.pkgs.buildPythonPackage {
-    pname = "sherpa-onnx-core";
-    version = "1.13.4";
+  sentencepiece = py.buildPythonPackage {
+    pname = "sentencepiece";
+    version = "0.2.2";
     format = "wheel";
-    src = fetchurl {
-      url = "https://files.pythonhosted.org/packages/41/be/38c57721d71ee74d984b1ca21720a8ca8477d6d341026af24ff658866ef9/sherpa_onnx_core-1.13.4-py3-none-manylinux2014_x86_64.whl";
-      hash = "sha256-NnqgbO6Qs/15WdTgcdb8ghcQuFmvOZtJh+XDEZ7mrio=";
-    };
+    src = fetchurl (
+      {
+        x86_64-linux = {
+          url = "https://files.pythonhosted.org/packages/24/b3/718847349da7b25c8220ed86d85b89080af94740b2d87a59198104ae5c51/sentencepiece-0.2.2-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+          hash = "sha256-jUSyAjSQX/Ait9U1950fgjrXZwyYUcxPA83DR4fNs6s=";
+        };
+        aarch64-linux = {
+          url = "https://files.pythonhosted.org/packages/10/ca/1b6c251321901cbf8a2d2e48b8b70eb82a449011b766af52a228d0a90b6b/sentencepiece-0.2.2-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl";
+          hash = "sha256-FALY7jbw2FCO6OeCrQ8x5DSEezY1Pxs/2/gcOQCLJLE=";
+        };
+      }.${pkgsHermesRev.stdenv.hostPlatform.system}
+    );
     nativeBuildInputs = [ pkgsHermesRev.autoPatchelfHook ];
     buildInputs = [ pkgsHermesRev.stdenv.cc.cc.lib ];
     dontCheckRuntimeDeps = true;
     doCheck = false;
   };
-
-  # sherpa-onnx's .so files link against sherpaOnnxCore's in a different store path.
-  # autoPatchelfHook needs sherpaOnnxCore in buildInputs to resolve RPATH.
-  wakeExtraPythonPackages =
-    let
-      mkHermesWheel = { pname, version, url, hash, dependencies ? [ ], extra ? { } }:
-        pkgsHermesRev.python312.pkgs.buildPythonPackage ({
-          inherit pname version dependencies;
-          format = "wheel";
-          src = fetchurl { inherit url hash; };
-          dontCheckRuntimeDeps = true;
-          doCheck = false;
-        } // extra);
-    in
-    [
-      (mkHermesWheel {
-        pname = "sherpa-onnx";
-        version = "1.13.4";
-        url = "https://files.pythonhosted.org/packages/cc/b1/8dfe5d1d72c92ea1c95db999a95b61bfbb9769f1c569f06e572eda095c52/sherpa_onnx-1.13.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl";
-        hash = "sha256-XwFY81E9Otqx67oMJvDIFeU7oTuWhG2S7wla4l1kiGA=";
-        dependencies = [ sherpaOnnxCore ];
-        extra = {
-          nativeBuildInputs = [ pkgsHermesRev.autoPatchelfHook ];
-          buildInputs = [ sherpaOnnxCore pkgsHermesRev.stdenv.cc.cc.lib ];
-          # autoPatchelfHook needs explicit search path for sherpaOnnxCore's nested .so's.
-          preFixup = ''
-            addAutoPatchelfSearchPath "${sherpaOnnxCore}/${pkgsHermesRev.python312.sitePackages}/sherpa_onnx/lib"
-          '';
-        };
-      })
-      (mkHermesWheel {
-        pname = "sentencepiece";
-        version = "0.2.2";
-        url = "https://files.pythonhosted.org/packages/b6/2d/37e3da037318a70066ded0d51bc2a7f35491ae6338dd993d5eb1503fc3b5/sentencepiece-0.2.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-        hash = "sha256-yKFosEC8YWgSk/ealJtdkRyOJQhvQmAoW42Xq18Rldo=";
-      })
-      # pypinyin lazy-loaded by sherpa_onnx's keyword-spotter; no exact pin needed.
-      pkgsHermesRev.python312.pkgs.pypinyin
-    ];
-
 in
 {
-  # The bundle: extraPythonPackages consumers wire this straight into
-  # base.override { extraPythonPackages = hermes-voice-dependencies; }.
-  hermes-voice-dependencies = [ piperTts ] ++ wakeExtraPythonPackages;
+  # extraPythonPackages of the Hermes wrapper: PYTHONPATH-injected, checked against the
+  # venv for name collisions by upstream's postInstall.
+  hermes-voice-dependencies = [
+    sherpa-onnx
+    py.pypinyin
+    sentencepiece
+  ];
 
   # The voice and STT model come from packages/voice, shared with rafa-voice.
   inherit (import ./packages/voice/assets.nix { inherit fetchurl runCommand; })

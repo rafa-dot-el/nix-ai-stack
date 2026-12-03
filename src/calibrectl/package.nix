@@ -15,6 +15,7 @@ python3Packages.buildPythonApplication {
   pythonImportsCheck = [ "calibrectl" ];
   meta = {
     description = "Calibre libraries from the command line and over MCP (direct metadata.db access)";
+    sourceProvenance = with lib.sourceTypes; [ fromSource ];
     license = lib.licenses.gpl3Plus;
     mainProgram = "calibrectl";
     platforms = lib.platforms.linux;

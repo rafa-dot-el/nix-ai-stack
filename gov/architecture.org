@@ -34,3 +34,4 @@ Nix flakes (nixos-26.05 + nixos-unstable), Taskfile, Rust (rmcp, tokio, ratatui)
 | [[file:adr/ADR-0004-mcp-proxy-architecture.org][0004]] | One Rust =mcp= binary: client, proxy, socket-activated servers, layered YAML | Proposed |
 | [[file:adr/ADR-0005-first-party-conventions.org][0005]] | First-party tools share config, secret, socket and annotation conventions | Proposed |
 | [[file:adr/ADR-0006-rafa-ai-option-tree.org][0006]] | Modules expose one =rafa.ai= tree grouped by agents, tools, mcp, runtimes, voice | Proposed |
+| [[file:adr/ADR-0007-source-provenance.org][0007]] | Source provenance: build from code, explicit exceptions | Proposed |

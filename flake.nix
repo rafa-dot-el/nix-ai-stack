@@ -59,7 +59,7 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system:
         f {
           pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
-          # Match upstream's nixpkgs revision for piper ABI compatibility.
+          # Match upstream's nixpkgs revision: the Python interpreter of the Hermes venv (voice.nix).
           pkgsHermesRev = import hermes-agent-src.inputs.nixpkgs { inherit system; };
           hermes = hermes-agent-src.packages.${system};
         });
@@ -84,30 +84,42 @@
           # hermes-slim: bare CLI+TUI, straight from upstream — no browser, no
           # voice, no LSP servers, no Chromium. Combines hermes.minimal (Python CLI)
           # and hermes.tui (Node.js TUI) into a single derivation.
+          # sourceProvenance (checks/provenance.nix). Set on re-exports through overrideAttrs meta,
+          # which leaves the drvPath unchanged.
+          hermesProvenance = with nixpkgs.lib.sourceTypes; [ fromSource binaryNativeCode ];
+          sourceProvenance = with nixpkgs.lib.sourceTypes; [ fromSource ];
+          withProvenance = types: drv: drv.overrideAttrs (old: {
+            meta = (old.meta or { }) // { sourceProvenance = types; };
+          });
+
           hermes-slim = pkgs.symlinkJoin {
             name = "hermes-slim";
             paths = [ hermes.minimal hermes.tui ];
+            meta.sourceProvenance = hermesProvenance;
           };
 
           desktopVariants = pkgs.callPackage ./desktop.nix {
             hermesDesktop = hermesFull.passthru.hermesDesktop;
           };
 
-          ociImage = pkgs.dockerTools.buildLayeredImage {
+          ociImage = withProvenance hermesProvenance (pkgs.dockerTools.buildLayeredImage {
             name = "ai";
             tag = "latest";
             contents = [ hermesFull ];
             config.Entrypoint = [ "${hermesFull}/bin/hermes" ];
             config.Cmd = [ "chat" "--cli" ];
-          };
+          });
         in
         {
           inherit hermesFull hermes-slim ociImage;
           default = hermesFull;
-          desktop = hermesFull.passthru.hermesDesktop;
+          desktop = withProvenance hermesProvenance hermesFull.passthru.hermesDesktop;
           inherit (desktopVariants) hermes-desktop-x11 hermes-desktop-wayland hermes-desktop;
-          inherit (hermes) minimal tui web;
-          hermes-chromium = pkgs.chromium;
+          minimal = withProvenance hermesProvenance hermes.minimal;
+          # hermes.tui and hermes.web bundle JS, CSS, fonts and icons built from source; no native code.
+          tui = withProvenance sourceProvenance hermes.tui;
+          web = withProvenance sourceProvenance hermes.web;
+          hermes-chromium = withProvenance sourceProvenance pkgs.chromium;
 
           # packages/: third-party AI tools, one directory each (ADR-0001).
           claude-code = pkgs.callPackage ./packages/claude-code { };
@@ -203,6 +215,9 @@
           };
           vm-hermes = pkgs.callPackage ./checks/vm-hermes.nix { module = self.nixosModules.default; };
           hardening-lib = pkgs.callPackage ./checks/hardening-lib.nix { };
+          provenance = pkgs.callPackage ./checks/provenance.nix {
+            packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+          };
           home-module = pkgs.callPackage ./checks/home-module.nix {
             inherit (home-manager.lib) homeManagerConfiguration;
             module = self.homeManagerModules.default;

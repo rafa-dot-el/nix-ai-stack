@@ -116,6 +116,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     homepage = "https://github.com/aaif-goose/goose";
     changelog = "https://github.com/aaif-goose/goose/releases/tag/${finalAttrs.src.tag}";
     mainProgram = "goose";
+    # Built from the upstream tag, but statically links the prebuilt librusty_v8 archive (fetchers.nix).
+    sourceProvenance = with lib.sourceTypes; [ fromSource binaryNativeCode ];
     license = lib.licenses.asl20;
     maintainers = with lib.maintainers; [
       asiantuntija

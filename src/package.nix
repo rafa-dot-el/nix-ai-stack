@@ -20,6 +20,7 @@ rustPlatform.buildRustPackage {
   nativeCheckInputs = [ util-linux cacert ];
   meta = {
     inherit description mainProgram;
+    sourceProvenance = with lib.sourceTypes; [ fromSource ];
     license = lib.licenses.gpl3Plus;
     platforms = lib.platforms.linux;
   };

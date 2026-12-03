@@ -11,15 +11,12 @@
 # "computer-use" -> withBrowser (it's just the MCP client bits for
 # cua-driver), "messaging"/"matrix" -> withGateway.
 , withLsp ? true
-# The sherpa/sentencepiece wheels in voice.nix are x86_64-only: voice defaults off elsewhere.
+# Voice is built and tested on x86_64-linux only.
 , withVoice ? stdenv.hostPlatform.isx86_64
 , withBrowser ? true
 , withGateway ? true
 , withDesktop ? true
 }:
-
-assert lib.assertMsg (withVoice -> stdenv.hostPlatform.isx86_64)
-  "hermes: withVoice needs x86_64-linux (voice.nix pins x86_64-only sherpa-onnx/sentencepiece wheels)";
 
 let
   inherit (pkgs.callPackage ./browser.nix { inherit chromium; })
@@ -65,10 +62,15 @@ let
     "parallel-web"
     "vercel"
   ]
-  ++ lib.optionals withVoice [ "voice" ]
+  # "voice" (faster-whisper) and "piper" (piper-tts) come from the venv; the wake-word
+  # packages come from voice.nix (see there for why not the "wake-sherpa" group).
+  ++ lib.optionals withVoice [ "voice" "piper" ]
   # computer-use already in "all"; kept explicit to match upstream's name.
   ++ lib.optionals withBrowser [ "computer-use" ]
   ++ lib.optionals withGateway ([ "messaging" ] ++ lib.optionals stdenv.hostPlatform.isLinux [ "matrix" ]);
+
+  # Python wheels (uv2nix), the Chromium and Electron closure: not fromSource-only.
+  hermesProvenance = with lib.sourceTypes; [ fromSource binaryNativeCode ];
 
   base = hermes.minimal.override {
     inherit extraDependencyGroups;
@@ -88,6 +90,7 @@ let
 
   self = base.overrideAttrs (old: {
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ makeWrapper ];
+    meta = (old.meta or { }) // { sourceProvenance = hermesProvenance; };
 
     # AGENT_BROWSER_EXECUTABLE_PATH in Hermes's OWN env is what stops its package manager from
     # downloading a generic Chromium into HERMES_HOME/tools (tools/browser_tool_install.py
@@ -150,7 +153,8 @@ let
   # gateway services, which never need the Electron app on a headless
   # host) — self's own postFixup never dereferences hermesDesktop's store
   # path, so building `self` alone never pulls in the desktop closure.
-  final = pkgs.runCommand "hermes-agent-with-desktop" { } ''
+  # Only the provenance: passing self.meta would put mainProgram into this derivation's env.
+  final = pkgs.runCommand "hermes-agent-with-desktop" { meta.sourceProvenance = hermesProvenance; } ''
     mkdir -p $out
 
     # bin/ and share/ are rebuilt below (not one top-level symlink each) so

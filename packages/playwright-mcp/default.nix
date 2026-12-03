@@ -4,6 +4,8 @@
 # update check (verified in source). Exposed unchanged plus an MCP smoke test.
 { lib, playwright-mcp, runCommand, coreutils }:
 playwright-mcp.overrideAttrs (old: {
+  # nixpkgs builds the npm package from its source tarball.
+  meta = (old.meta or { }) // { sourceProvenance = with lib.sourceTypes; [ fromSource ]; };
   passthru = (old.passthru or { }) // {
     tests.smoke = runCommand "playwright-mcp-smoke" { nativeBuildInputs = [ coreutils ]; } ''
       export HOME=$TMPDIR

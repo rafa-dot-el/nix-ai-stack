@@ -59,6 +59,7 @@ python3Packages.buildPythonApplication rec {
     homepage = "https://github.com/teng-lin/notebooklm-py";
     license = lib.licenses.mit;
     mainProgram = "notebooklm";
+    sourceProvenance = with lib.sourceTypes; [ fromSource ];
     platforms = lib.platforms.linux;
   };
 }

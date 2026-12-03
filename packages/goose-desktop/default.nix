@@ -220,6 +220,8 @@ stdenv.mkDerivation (finalAttrs: {
     changelog = "https://github.com/aaif-goose/goose/releases/tag/${goose-cli.src.tag}";
     license = lib.licenses.asl20;
     mainProgram = "goose-desktop";
+    # Source build, but the output bundles the Electron runtime (nixpkgs electron_43) and the goose binary.
+    sourceProvenance = with lib.sourceTypes; [ fromSource binaryNativeCode ];
     maintainers = goose-cli.meta.maintainers;
     platforms = [ "x86_64-linux" ];
   };

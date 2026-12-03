@@ -33,5 +33,10 @@ symlinkJoin {
       ${lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "--set-default ${k} ${lib.escapeShellArg v}") env)}
   '';
   passthru = { inherit assets unwrapped stt; hardeningEnv = env; };
-  meta = unwrapped.meta // { mainProgram = "rafa-voice"; };
+  # The output carries fetched model weights (Piper ONNX voice, faster-whisper model), which
+  # nixpkgs has no sourceTypes value for; binaryNativeCode is the closest category.
+  meta = unwrapped.meta // {
+    mainProgram = "rafa-voice";
+    sourceProvenance = with lib.sourceTypes; [ fromSource binaryNativeCode ];
+  };
 }

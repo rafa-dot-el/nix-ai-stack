@@ -15,6 +15,7 @@ python3Packages.buildPythonApplication {
   pythonImportsCheck = [ "zoteroctl" ];
   meta = {
     description = "Zotero libraries from the command line and over MCP (direct zotero.sqlite access)";
+    sourceProvenance = with lib.sourceTypes; [ fromSource ];
     license = lib.licenses.gpl3Plus;
     mainProgram = "zoteroctl";
     platforms = lib.platforms.linux;

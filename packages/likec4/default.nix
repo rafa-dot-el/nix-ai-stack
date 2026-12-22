@@ -38,7 +38,7 @@
 # passthru.tests.smoke exercises every one of them against tests/fixture.
 
 let
-  version = "1.60.0";
+  version = "1.62.0";
 
   # likec4 declares engines.node >= 22.22.3. buildNpmPackage does NOT enforce
   # "engines" -- it builds silently against a too-old Node. Asserted at eval
@@ -89,7 +89,7 @@ let
       ];
     };
 
-    npmDepsHash = "sha256-yo3HKCZi3taJcJbt4FHExEk927FidBuNHFcp2V5mc0I=";
+    npmDepsHash = "sha256-89zvqlsBir/izAUausU6CY8ztnLquA5/V9Pt3iFhEpE=";
 
     # Nothing to compile -- this directory pins the CLI and its test runner.
     dontNpmBuild = true;

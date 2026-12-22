@@ -68,16 +68,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794270273,
-        "narHash": "sha256-wGv+kNpiOGa1k/QxN7njXSF3wmlwPGtQ02Frnp6hP18=",
+        "lastModified": 1797748423,
+        "narHash": "sha256-XPBY/+2rEMFjb7LDEuLmRB6KKmWOGb8NNS7LJlBf6wM=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "3b421578588243f920886e6fe79a6faa87ea026e",
+        "rev": "a6a705983d77be85fa50121eb5f7768f4f6c321d",
         "type": "github"
       },
       "original": {
         "owner": "NousResearch",
-        "ref": "v0.23.1",
+        "ref": "v1.0.8",
         "repo": "hermes-agent",
         "type": "github"
       }

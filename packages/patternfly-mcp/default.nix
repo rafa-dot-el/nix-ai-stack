@@ -7,17 +7,17 @@
 # fetch PatternFly docs from raw.githubusercontent.com when a tool asks for them.
 buildNpmPackage (finalAttrs: {
   pname = "patternfly-mcp";
-  version = "2.6.0";
+  version = "2.8.0";
 
   src = fetchFromGitHub {
     owner = "patternfly";
     repo = "patternfly-mcp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-ZJWfV7mll5GE7rNICZGdk2Q6SBoCbxqSG6Wc0upZwd0=";
+    hash = "sha256-t1WX259TUHoo++JvmEzIAPW2btTfvLbmyuTqJN5nNDQ=";
   };
 
   nodejs = nodejs_22;
-  npmDepsHash = "sha256-Q4f3EG2wHBiBsoP1ZX5YuYxyHtqAVDdtGgfzQV3eTQ0=";
+  npmDepsHash = "sha256-/RbkXtUQAXHHhGEwCWeqsK430DjKqZjR/OLkplqZP2Y=";
 
   # The lock does not pin an optional eslint peer, which npm otherwise tries to
   # resolve from the registry (ENOTCACHED offline).

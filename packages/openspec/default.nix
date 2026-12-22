@@ -14,19 +14,19 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "openspec";
-  version = "1.17.0";
+  version = "2.4.2";
 
   src = fetchFromGitHub {
     owner = "Fission-AI";
     repo = "OpenSpec";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-UcPNglXW8pB67d1S4EcG1sn7ZOXLXSuLhoDcFjno2a0=";
+    hash = "sha256-8NqT51nH2r5XysVEsJUJFeW+/+nlqauX9SqWtlJqGG8=";
   };
 
   pnpmDeps = pnpm_10_latest.fetchDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 3;
-    hash = "sha256-+Hqb9DnxsCZkAjb3fOfYJiPpfoX+m4MDKlF02Uxs2bw=";
+    hash = "sha256-bCwlK8iB0dJxugnc4DQWBmWtet9RjSvXtfzBDuCfYMw=";
   };
 
   nativeBuildInputs = [

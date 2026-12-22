@@ -9,17 +9,17 @@ let
 in
 buildNpmPackage (finalAttrs: {
   pname = "claude-agent-acp";
-  version = "0.106.0";
+  version = "0.119.1";
 
   src = fetchFromGitHub {
     owner = "agentclientprotocol";
     repo = "claude-agent-acp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-sVNJoC9KgMeFkSlW6txklN0I5+2LrDTif3lDhcUzMBI=";
+    hash = "sha256-yUsXBD/TEv1XySkiO3+A0Y1A+wczdIa55FWzVSCUQow=";
   };
 
   nodejs = nodejs_22;
-  npmDepsHash = "sha256-lyU8Qu4A1bzDQOMKyjHrEbpfwgU0OCz5CeapHMSYrr4=";
+  npmDepsHash = "sha256-W/u9r4GFCF7L8jlztKIKRSkiFCxVEVND5nosfUO9YkA=";
 
   nativeBuildInputs = [ makeWrapper ];
 

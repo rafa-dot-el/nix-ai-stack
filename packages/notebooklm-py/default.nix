@@ -11,15 +11,15 @@ let
 in
 python3Packages.buildPythonApplication rec {
   pname = "notebooklm-py";
-  version = "0.8.6";
+  version = "0.8.7";
   pyproject = true;
 
   # Built from the upstream git tag v0.8.6 (commit pinned), not from PyPI.
   src = fetchFromGitHub {
     owner = "teng-lin";
     repo = "notebooklm-py";
-    rev = "956400aa7af6b61b4cb988a24c9a081a3abc4ee8";
-    hash = "sha256-XH3VAxxSEt2xAn9MiRpTdeVa6Q5DWxH2H3JEReZF15U=";
+    rev = "9c6e085cb5f2371348f008b7e609ed9fdeb59f2b";
+    hash = "sha256-AHePARhtxDlKWnwA0Ow9ri8vpATMMuA/Ka6H077QzPg=";
   };
 
   build-system = with python3Packages; [ hatchling hatch-fancy-pypi-readme ];

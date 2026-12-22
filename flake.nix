@@ -41,7 +41,7 @@
       inputs.flake-parts.follows = "flake-parts";
     };
     hermes-agent-src = {
-      url = "github:NousResearch/hermes-agent/v0.23.1";
+      url = "github:NousResearch/hermes-agent/v1.0.8";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
       inputs.flake-parts.follows = "flake-parts";
       inputs.pyproject-nix.follows = "pyproject-nix";

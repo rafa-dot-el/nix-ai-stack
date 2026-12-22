@@ -9,7 +9,7 @@
     "node": ">=22.22.3"
   },
   "dependencies": {
-    "likec4": "1.60.0",
+    "likec4": "1.62.0",
     "vitest": "3.2.4"
   },
   "overrides": {

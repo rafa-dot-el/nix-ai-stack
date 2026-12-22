@@ -53,7 +53,6 @@ let
     "azure-identity"
     "bedrock"
     "daytona"
-    "dingtalk"
     "exa"
     "fal"
     "feishu"

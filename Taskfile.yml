@@ -34,6 +34,9 @@ includes:
   pkg:notebooklm-py:
     taskfile: ./packages/notebooklm-py
     dir: ./packages/notebooklm-py
+  pkg:mcp-taskfile:
+    taskfile: ./packages/mcp-taskfile
+    dir: ./packages/mcp-taskfile
 
 tasks:
   default:
@@ -422,7 +425,7 @@ tasks:
                  pkg:claude-desktop:check-update pkg:antigravity-cli:check-update \
                  pkg:openspec:check-update pkg:plannotator:check-update \
                  pkg:likec4:check-update pkg:notebooklm-py:check-update \
-                 pkg:patternfly-mcp:check-update; do
+                 pkg:patternfly-mcp:check-update pkg:mcp-taskfile:check-update; do
           rc=0; out="$(task -x "$t" 2>&1)" || rc=$?
           printf '%s\n' "$out" | grep -E 'check-update:' | grep -v 'Failed to run task' || true
           case "$rc" in
@@ -483,6 +486,7 @@ tasks:
       - task: pkg:likec4:update
       - task: pkg:notebooklm-py:update
       - task: pkg:patternfly-mcp:update
+      - task: pkg:mcp-taskfile:update
 
   hermes:update:
     desc: >-

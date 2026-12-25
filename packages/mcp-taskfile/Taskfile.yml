@@ -1,0 +1,52 @@
+version: "3"
+
+silent: true
+
+# Included from the root Taskfile as pkg:mcp-taskfile; builds through the root flake.
+vars:
+  DEF: "{{.TASKFILE_DIR}}/default.nix"
+  ATTR: "{{.ROOT_DIR}}#mcp-taskfile"
+  REPO: rafa-dot-el/mcp-taskfile
+
+tasks:
+  build:
+    desc: "Build mcp-taskfile"
+    cmds:
+      - nix build "{{.ATTR}}" --no-link
+
+  test:
+    desc: "Build mcp-taskfile's smoke test (passthru.tests.smoke: --version and an MCP tools/list over stdio)"
+    cmds:
+      - nix build "{{.ATTR}}.passthru.tests.smoke" --no-link
+
+  check-update:
+    desc: "Exit 0 if GitHub has a newer release; exit 1 if current; exit 2 on errors"
+    cmds:
+      - |
+        set -euo pipefail
+        LOCAL="$(grep -m1 '^  version = ' "{{.DEF}}" | sed -E 's/^  version = "([^"]*)";$/\1/')"
+        REMOTE="$(gh api "repos/{{.REPO}}/releases/latest" --jq '.tag_name | ltrimstr("v")')"
+        if [ -z "$REMOTE" ] || [ -z "$LOCAL" ]; then
+          echo "[-] check-update: could not read versions (local='$LOCAL' remote='$REMOTE')" >&2; exit 2
+        fi
+        if [ "$REMOTE" = "$LOCAL" ]; then echo "[*] check-update: mcp-taskfile up to date ($LOCAL)"; exit 1; fi
+        echo "[*] check-update: mcp-taskfile $LOCAL -> $REMOTE"
+
+  update:
+    desc: "Bump to the latest release: source hash, then the vendorHash from the failed build, then build and test"
+    cmds:
+      - |
+        set -euo pipefail
+        V="${VERSION:-$(gh api "repos/{{.REPO}}/releases/latest" --jq '.tag_name | ltrimstr("v")')}"
+        [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "[-] update: unexpected version '$V'" >&2; exit 2; }
+        H="$(nix store prefetch-file --unpack --json "https://github.com/{{.REPO}}/archive/refs/tags/v$V.tar.gz" | jq -r .hash)"
+        V="$V" perl -i -pe 's/^  version = "[^"]*";/  version = "$ENV{V}";/' "{{.DEF}}"
+        # The source hash is the one inside fetchFromGitHub.
+        H="$H" perl -0 -i -pe 's|(src = fetchFromGitHub \{.*?\n\s*hash = )"[^"]*";|$1"$ENV{H}";|s' "{{.DEF}}"
+        perl -0 -i -pe 's|vendorHash = [^;]*;|vendorHash = lib.fakeHash;|' "{{.DEF}}"
+        D="$(nix build "{{.ATTR}}" --no-link 2>&1 | grep -oE 'got: +sha256-[A-Za-z0-9+/=]+' | awk '{print $2}' | head -1 || true)"
+        [ -n "$D" ] || { echo "[-] update: could not read the vendorHash" >&2; exit 2; }
+        D="$D" perl -0 -i -pe 's|vendorHash = lib\.fakeHash;|vendorHash = "$ENV{D}";|' "{{.DEF}}"
+        echo "[+] update: mcp-taskfile $V (src $H, vendor $D)"
+      - task: build
+      - task: test

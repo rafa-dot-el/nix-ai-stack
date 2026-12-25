@@ -126,6 +126,7 @@
           antigravity-cli = pkgs.callPackage ./packages/antigravity-cli { };
           antigravity-hub = pkgs.callPackage ./packages/antigravity-hub { };
           openspec = pkgs.callPackage ./packages/openspec { };
+          mcp-taskfile = pkgs.callPackage ./packages/mcp-taskfile { };
           patternfly-mcp = pkgs.callPackage ./packages/patternfly-mcp { };
           notebooklm-py = pkgs.callPackage ./packages/notebooklm-py { };
           goose-cli = pkgs.callPackage ./packages/goose-cli { };
@@ -446,6 +447,7 @@
             probe = "${self.packages.${pkgs.stdenv.hostPlatform.system}.likec4}/bin/likec4 --version";
           };
           openspec-smoke = self.packages.${pkgs.stdenv.hostPlatform.system}.openspec.passthru.tests.smoke;
+          mcp-taskfile-smoke = self.packages.${pkgs.stdenv.hostPlatform.system}.mcp-taskfile.passthru.tests.smoke;
           openspec-hardening = (pkgs.callPackage ./checks/lib/hardened-wrapper.nix { }) {
             name = "openspec";
             wrappers = [ "${self.packages.${pkgs.stdenv.hostPlatform.system}.openspec}/bin/openspec" ];

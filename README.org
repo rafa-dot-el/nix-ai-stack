@@ -54,6 +54,7 @@ be turned off on its own. A root switch never starts a service.
 | =playwright= | =playwright-mcp=, browser automation | yes (stdio, behind the sidecar) |
 | =patternfly= | =patternfly-mcp=, PatternFly docs | yes (stdio, behind the sidecar) |
 | =openspec= | spec-driven development CLI | no |
+| =mcp-taskfile= | MCP server that exposes a project's Taskfile tasks as tools; package only, no module option | yes |
 | =plannotator= | plan and code review UI for agents | no |
 | =likec4= | architecture as code, with =likec4-mcp= | no |
 | =notebooklm= | =notebooklm-py=; =login= uses the Nix Playwright browsers and downloads nothing | no |

@@ -12,16 +12,16 @@ let
 in
 buildGo126Module (finalAttrs: {
   pname = "mcp-taskfile";
-  version = "0.1.0";
+  version = "0.2.0";
 
   src = fetchFromGitHub {
     owner = "rafa-dot-el";
     repo = "mcp-taskfile";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-qQiaW4mi/11fdf9qBpxkX+L8SzQ1ni9d8ILmheB/qCY=";
+    hash = "sha256-6Dnpo/JR+1fFKK7AJt23LchyHPmmTDIAbJw83NQfTbE=";
   };
 
-  vendorHash = "sha256-wk98caz5H0JdLUjUVL8NPjWm0ie24bj/vr/MZPnMt2s=";
+  vendorHash = "sha256-B6nYZ9tHgDEZZRVpgitl+ZLSvH0H+vMOblhKUDgqfnY=";
 
   env.CGO_ENABLED = "0";
   ldflags = [

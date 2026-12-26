@@ -376,14 +376,15 @@ tasks:
       release) if you only want that.
     dir: "{{.TASKFILE_DIR}}"
     silent: true
+    requires:
+      vars: [TAG]
     cmds:
       - |
         set -euo pipefail
-        : "${TAG:?TAG=vX.Y.Z is required}"
-        git tag -s "$TAG" -m "$TAG"
-        git push internal "$TAG"
-        git push public "$TAG"
-        echo "[+] Tagged and pushed $TAG"
+        git tag -s "{{.TAG}}" -m "{{.TAG}}"
+        git push internal "{{.TAG}}"
+        git push public "{{.TAG}}"
+        echo "[+] Tagged and pushed {{.TAG}}"
 
   release:
     desc: >-

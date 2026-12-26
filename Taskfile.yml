@@ -380,7 +380,7 @@ tasks:
       - |
         set -euo pipefail
         : "${TAG:?TAG=vX.Y.Z is required}"
-        git tag -a "$TAG" -m "$TAG"
+        git tag -s "$TAG" -m "$TAG"
         git push internal "$TAG"
         git push public "$TAG"
         echo "[+] Tagged and pushed $TAG"

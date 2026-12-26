@@ -1,10 +1,9 @@
 """The voice extras import, at the versions Hermes's pyproject pins.
 
-Run with the Hermes venv interpreter and the wrapper's PYTHONPATH (checks/extras.nix):
+Run with the Hermes venv interpreter (checks/extras.nix):
 
-  PYTHONPATH=... python3 -s voice-imports.py PYPROJECT
+  python3 -I voice-imports.py PYPROJECT
 
--s keeps PYTHONPATH honoured; -I would drop it and hide the extraPythonPackages.
 sherpa-onnx ships no dist-info, so its version comes from the module (sherpa_onnx.version).
 """
 
